@@ -2,7 +2,7 @@
 import hashlib
 import json
 from pathlib import Path
-from zipfile import ZipFile, ZIP_DEFLATED
+from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
 
 root = Path(__file__).resolve().parents[1]
 manifest = json.loads((root / "manifest.json").read_text())
@@ -12,7 +12,11 @@ out.mkdir(exist_ok=True)
 def add_file(archive, path, archive_name):
     info_name = str(archive_name)
     assert not info_name.startswith("/") and ".." not in Path(info_name).parts
-    archive.write(path, info_name)
+    # Stable metadata makes identical sources produce identical downloads.
+    info = ZipInfo(info_name, (2026, 11, 20, 0, 0, 0))
+    info.compress_type = ZIP_DEFLATED
+    info.external_attr = 0o100644 << 16
+    archive.writestr(info, path.read_bytes())
 
 files = {}
 for skill_id in manifest["skills"]:
